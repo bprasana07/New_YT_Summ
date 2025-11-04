@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Transcript Extractor & AI Analyzer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Blue-Purple Gradient Theme */
+            --primary-color: #6366F1;              /* Indigo Blue */
+            --primary-dark: #4F46E5;               /* Darker Blue */
+            --primary-light: #818CF8;              /* Light Blue */
+            --secondary-color: #8B5CF6;            /* Purple */
+            --secondary-dark: #7C3AED;             /* Darker Purple */
+            --accent-color: #06B6D4;               /* Cyan */
+            
+            /* Pale Blue Background Theme */
+            --background: #EFF6FF;                 /* Pale Blue Background */
+            --surface: #FFFFFF;                    /* White Surface */
+            --surface-light: #F8FAFC;              /* Very Light Blue */
+            
+            /* Text Colors for Light Background */
+            --text-primary: #1E293B;               /* Dark Blue-Gray */
+            --text-secondary: #64748B;             /* Medium Blue-Gray */
+            --border-color: #E2E8F0;               /* Light Border */
+            
+            /* Status Colors */
+            --success: #10B981;                    /* Green */
+            --error: #EF4444;                      /* Red */
+            
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 8px 32px rgba(99, 102, 241, 0.15);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--background);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.08) 0%, transparent 50%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+        }
+
+        /* Particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.4), rgba(139, 92, 246, 0.4));
+            border-radius: 50%;
+            animation: float 15s infinite ease-in-out;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translate(100px, -800px) rotate(360deg); opacity: 0; }
+        }
+
+        /* Header */
+        .header {
+            position: relative;
+            z-index: 10;
+            padding: 2rem 0;
+            text-align: center;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, transparent 100%);
+            backdrop-filter: blur(10px);
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 50%, #A78BFA 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .header .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .header .features {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+            animation: fadeInUp 0.8s ease-out 0.4s both;
+        }
+
+        .feature-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: var(--surface);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            transition: var(--transition);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .feature-badge:hover {
+            transform: translateY(-2px);
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(139, 92, 246, 0.05));
+        }
+
+        .feature-badge i {
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Container */
+        .container {
+            position: relative;
+            z-index: 10;
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+            animation: fadeIn 1s ease-out;
+        }
+
+        /* Card */
+        .card {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(99, 102, 241, 0.2);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 1.2rem;
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 1.1rem;
+            pointer-events: none;
+            transition: var(--transition);
+        }
+
+        input[type="text"], 
+        textarea {
+            width: 100%;
+            padding: 1rem 1rem 1rem 3rem;
+            background: var(--surface-light);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: var(--transition);
+        }
+
+        input[type="text"]:focus, 
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+            background: white;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+            padding-left: 1rem;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn span {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #8B5CF6 0%, #A78BFA 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, #06B6D4 0%, #0EA5E9 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+        }
+
+        .btn-accent:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(6, 182, 212, 0.4);
+        }
+
+        .btn-full {
+            width: 100%;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border-color);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            margin-top: 1rem;
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+        }
+
+        /* Result */
+        .result {
+            display: none;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-top: 2rem;
+            animation: slideInUp 0.5s ease-out;
+        }
+
+        .result.active {
+            display: block;
+        }
+
+        .result.success {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.08) 0%, rgba(16, 185, 129, 0.04) 100%);
+            border-left: 4px solid var(--success);
+        }
+
+        .result.error {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.08) 0%, rgba(239, 68, 68, 0.04) 100%);
+            border-left: 4px solid var(--error);
+        }
+
+        .result h3 {
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Info Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .info-item {
+            padding: 1rem;
+            background: var(--surface-light);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        .info-item:hover {
+            transform: translateX(5px);
+            border-color: var(--primary-color);
+            background: white;
+            box-shadow: var(--shadow-md);
+        }
+
+        .info-item strong {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .info-item strong i {
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .info-item span {
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+
+        /* Transcript Preview */
+        .transcript-preview {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background: var(--surface-light);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            max-height: 300px;
+            overflow-y: auto;
+            line-height: 1.8;
+            font-size: 0.95rem;
+        }
+
+        .transcript-preview::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .transcript-preview::-webkit-scrollbar-track {
+            background: var(--surface);
+            border-radius: 10px;
+        }
+
+        .transcript-preview::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            border-radius: 10px;
+        }
+
+        /* Action Grid */
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        /* AI Section */
+        .ai-section {
+            display: none;
+            margin-top: 2rem;
+            animation: slideInUp 0.5s ease-out;
+        }
+
+        .ai-section.active {
+            display: block;
+        }
+
+        .ai-section h2 {
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .summary-content {
+            padding: 2rem;
+            background: var(--surface-light);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            line-height: 1.8;
+            font-size: 1rem;
+        }
+
+        .summary-content strong {
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Q&A */
+        .qa-history {
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 1.5rem;
+            background: var(--surface-light);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 1.5rem;
+        }
+
+        .qa-history::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .qa-history::-webkit-scrollbar-track {
+            background: var(--surface);
+            border-radius: 10px;
+        }
+
+        .qa-history::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #06B6D4, #0EA5E9);
+            border-radius: 10px;
+        }
+
+        .qa-item {
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            background: white;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            animation: slideInLeft 0.3s ease-out;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .qa-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .question {
+            font-weight: 600;
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .answer {
+            color: var(--text-secondary);
+            padding-left: 2rem;
+            line-height: 1.8;
+        }
+
+        .qa-placeholder {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .qa-placeholder i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+            background: linear-gradient(135deg, #6366F1, #8B5CF6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 1rem 1.5rem;
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            opacity: 0;
+            transform: translateY(100px);
+            transition: var(--transition);
+            z-index: 1000;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            border-left: 4px solid var(--success);
+        }
+
+        .toast.error {
+            border-left: 4px solid var(--error);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2rem; }
+            .header .features { gap: 1rem; }
+            .card { padding: 1.5rem; }
+            .info-grid { grid-template-columns: 1fr; }
+            .action-grid { grid-template-columns: 1fr; }
+            input[type="text"] { padding-left: 1rem; }
+            .input-icon { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background Particles -->
+    <div class="particles" id="particles"></div>
+
+    <!-- Header -->
+    <div class="header">
+        <h1><i class="fas fa-video"></i> YouTube Transcript Extractor</h1>
+        <p class="subtitle">Extract, translate, summarize, and analyze YouTube video transcripts with AI</p>
+        <div class="features">
+            <div class="feature-badge">
+                <i class="fas fa-language"></i>
+                <span>Multi-Language</span>
+            </div>
+            <div class="feature-badge">
+                <i class="fas fa-robot"></i>
+                <span>AI-Powered</span>
+            </div>
+            <div class="feature-badge">
+                <i class="fas fa-bolt"></i>
+                <span>Fast & Accurate</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Input Card -->
+        <div class="card">
+            <form id="transcriptForm">
+                <div class="form-group">
+                    <label for="videoUrl">
+                        <i class="fas fa-link"></i> YouTube Video URL
+                    </label>
+                    <div class="input-wrapper">
+                        <input 
+                            type="text" 
+                            id="videoUrl" 
+                            placeholder="https://www.youtube.com/watch?v=VIDEO_ID"
+                            required
+                        >
+                        <i class="input-icon fas fa-link"></i>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">
+                    <span><i class="fas fa-download"></i> Extract Transcript</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Loading State -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p class="loading-text">Processing your request... Please wait</p>
+        </div>
+
+        <!-- Result Card -->
+        <div class="result" id="result"></div>
+
+        <!-- Summary Section -->
+        <div class="card ai-section" id="summarySection">
+            <h2><i class="fas fa-file-alt"></i> AI Summary</h2>
+            <div class="loading" id="summaryLoading">
+                <div class="spinner"></div>
+                <p class="loading-text">Generating AI summary...</p>
+            </div>
+            <div class="summary-content" id="summaryContent"></div>
+        </div>
+
+        <!-- Q&A Section -->
+        <div class="card ai-section" id="qaSection">
+            <h2><i class="fas fa-comments"></i> Ask Questions</h2>
+            
+            <div class="qa-history" id="qaHistory">
+                <div class="qa-placeholder">
+                    <i class="fas fa-comment-dots"></i>
+                    <p>No questions yet. Ask something about the video content!</p>
+                </div>
+            </div>
+
+            <form id="qaForm">
+                <div class="form-group">
+                    <label for="questionInput">
+                        <i class="fas fa-question-circle"></i> Your Question
+                    </label>
+                    <textarea 
+                        id="questionInput" 
+                        placeholder="Ask anything about the video content..."
+                        rows="3"
+                    ></textarea>
+                </div>
+                <button type="submit" class="btn btn-secondary btn-full">
+                    <span><i class="fas fa-paper-plane"></i> Ask Question</span>
+                </button>
+            </form>
+
+            <div class="loading" id="qaLoading">
+                <div class="spinner"></div>
+                <p class="loading-text">Getting your answer...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMessage"></span>
+    </div>
+
+    <script>
+        // Global variables
+        let currentVideoId = null;
+        let currentTranscript = null;
+
+        // Initialize particles
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            const particleCount = 50;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 15 + 's';
+                particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+
+        createParticles();
+
+        // Toast notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            const icon = toast.querySelector('i');
+            
+            toastMessage.textContent = message;
+            toast.className = `toast ${type} show`;
+            
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle';
+            } else if (type === 'error') {
+                icon.className = 'fas fa-exclamation-circle';
+            }
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Main form submission
+        document.getElementById('transcriptForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const videoUrl = document.getElementById('videoUrl').value;
+            const resultDiv = document.getElementById('result');
+            const loadingDiv = document.getElementById('loading');
+            const summarySection = document.getElementById('summarySection');
+            const qaSection = document.getElementById('qaSection');
+            
+            loadingDiv.classList.add('active');
+            resultDiv.classList.remove('active');
+            summarySection.classList.remove('active');
+            qaSection.classList.remove('active');
+            
+            try {
+                const response = await fetch('/api/extract', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ video_url: videoUrl })
+                });
+                
+                const data = await response.json();
+                loadingDiv.classList.remove('active');
+                resultDiv.classList.add('active');
+                
+                if (data.success) {
+                    currentVideoId = data.video_id;
+                    currentTranscript = data.transcript;
+                    
+                    resultDiv.className = 'result success active';
+                    
+                    let html = `
+                        <h3><i class="fas fa-check-circle"></i> Success!</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <strong><i class="fas fa-id-card"></i> Video ID</strong>
+                                <span>${escapeHtml(data.video_id)}</span>
+                            </div>
+                            <div class="info-item">
+                                <strong><i class="fas fa-language"></i> Original Language</strong>
+                                <span>${escapeHtml(data.original_language)}</span>
+                            </div>
+                            <div class="info-item">
+                                <strong><i class="fas fa-file"></i> File Saved</strong>
+                                <span>${escapeHtml(data.filename)}</span>
+                            </div>
+                    `;
+                    
+                    if (data.was_translated) {
+                        html += `
+                            <div class="info-item">
+                                <strong><i class="fas fa-exchange-alt"></i> Translation</strong>
+                                <span>Yes (${data.translation_confidence}/10 confidence)</span>
+                            </div>
+                        `;
+                        if (data.translator_used) {
+                            html += `
+                                <div class="info-item">
+                                    <strong><i class="fas fa-cog"></i> Translator</strong>
+                                    <span>${escapeHtml(data.translator_used)}</span>
+                                </div>
+                            `;
+                        }
+                    } else {
+                        html += `
+                            <div class="info-item">
+                                <strong><i class="fas fa-check"></i> Translation</strong>
+                                <span>Not needed</span>
+                            </div>
+                        `;
+                    }
+                    
+                    html += `</div>`;
+                    
+                    html += `
+                        <div style="margin-top: 2rem;">
+                            <strong style="display: block; margin-bottom: 1rem;">
+                                <i class="fas fa-file-alt"></i> Transcript Preview:
+                            </strong>
+                            <div class="transcript-preview">${escapeHtml(data.transcript.substring(0, 1000))}${data.transcript.length > 1000 ? '...' : ''}</div>
+                        </div>
+                    `;
+                    
+                    html += `
+                        <div class="action-grid">
+                            <button type="button" onclick="generateSummary()" class="btn btn-secondary">
+                                <span><i class="fas fa-magic"></i> Generate AI Summary</span>
+                            </button>
+                            <button type="button" onclick="showQA()" class="btn btn-accent">
+                                <span><i class="fas fa-question-circle"></i> Ask Questions</span>
+                            </button>
+                        </div>
+                    `;
+                    
+                    resultDiv.innerHTML = html;
+                    showToast('Transcript extracted successfully!', 'success');
+                } else {
+                    resultDiv.className = 'result error active';
+                    resultDiv.innerHTML = `
+                        <h3><i class="fas fa-exclamation-circle"></i> Error</h3>
+                        <p>${escapeHtml(data.error)}</p>
+                    `;
+                    showToast(data.error, 'error');
+                }
+            } catch (error) {
+                loadingDiv.classList.remove('active');
+                resultDiv.classList.add('active');
+                resultDiv.className = 'result error active';
+                resultDiv.innerHTML = `
+                    <h3><i class="fas fa-exclamation-circle"></i> Error</h3>
+                    <p>Failed to process request: ${escapeHtml(error.message)}</p>
+                `;
+                showToast('Failed to process request', 'error');
+            }
+        });
+
+        // Generate summary
+        async function generateSummary() {
+            const summarySection = document.getElementById('summarySection');
+            const summaryLoading = document.getElementById('summaryLoading');
+            const summaryContent = document.getElementById('summaryContent');
+            
+            summarySection.classList.add('active');
+            summaryLoading.classList.add('active');
+            summaryContent.innerHTML = '';
+            
+            summarySection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            
+            try {
+                const response = await fetch('/api/summarize', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        video_id: currentVideoId,
+                        transcript: currentTranscript 
+                    })
+                });
+                
+                const data = await response.json();
+                summaryLoading.classList.remove('active');
+                
+                if (data.success) {
+                    let formattedSummary = data.summary;
+                    formattedSummary = formattedSummary.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+                    formattedSummary = formattedSummary.replace(/\n/g, '<br>');
+                    
+                    summaryContent.innerHTML = formattedSummary;
+                    showToast('Summary generated successfully!', 'success');
+                } else {
+                    summaryContent.innerHTML = `
+                        <p style="color: var(--error);">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <strong>Error:</strong> ${escapeHtml(data.error)}
+                        </p>
+                    `;
+                    showToast('Failed to generate summary', 'error');
+                }
+            } catch (error) {
+                summaryLoading.classList.remove('active');
+                summaryContent.innerHTML = `
+                    <p style="color: var(--error);">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <strong>Error:</strong> ${escapeHtml(error.message)}
+                    </p>
+                `;
+                showToast('Failed to generate summary', 'error');
+            }
+        }
+
+        // Show Q&A section
+        function showQA() {
+            const qaSection = document.getElementById('qaSection');
+            qaSection.classList.add('active');
+            qaSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Q&A form submission
+        document.getElementById('qaForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const questionInput = document.getElementById('questionInput');
+            const question = questionInput.value.trim();
+            
+            if (!question || !currentVideoId) {
+                showToast('Please enter a question', 'error');
+                return;
+            }
+            
+            const qaLoading = document.getElementById('qaLoading');
+            const qaHistory = document.getElementById('qaHistory');
+            
+            qaLoading.classList.add('active');
+            
+            try {
+                const response = await fetch('/api/ask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        video_id: currentVideoId,
+                        transcript: currentTranscript,
+                        question: question 
+                    })
+                });
+                
+                const data = await response.json();
+                qaLoading.classList.remove('active');
+                
+                if (data.success) {
+                    const placeholder = qaHistory.querySelector('.qa-placeholder');
+                    if (placeholder) {
+                        qaHistory.innerHTML = '';
+                    }
+                    
+                    const qaItem = document.createElement('div');
+                    qaItem.className = 'qa-item';
+                    qaItem.innerHTML = `
+                        <div class="question">
+                            <i class="fas fa-user-circle"></i>
+                            <span>${escapeHtml(question)}</span>
+                        </div>
+                        <div class="answer">
+                            <i class="fas fa-robot"></i>
+                            ${escapeHtml(data.answer)}
+                        </div>
+                    `;
+                    qaHistory.appendChild(qaItem);
+                    qaHistory.scrollTop = qaHistory.scrollHeight;
+                    
+                    questionInput.value = '';
+                    showToast('Answer generated successfully!', 'success');
+                } else {
+                    showToast('Error: ' + data.error, 'error');
+                }
+            } catch (error) {
+                qaLoading.classList.remove('active');
+                showToast('Error: ' + error.message, 'error');
+            }
+        });
+    </script>
+</body>
+</html>
